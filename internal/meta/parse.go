@@ -85,6 +85,9 @@ func ParseHTML(body string, base *url.URL) Result {
 		r.Amount = NormalizeAmount(first("og:price:amount", "product:price:amount", "product:sale_price:amount", "price"))
 		r.Currency = NormalizeCurrency(first("og:price:currency", "product:price:currency", "pricecurrency"))
 	}
+	if r.Amount == "" { // sklepy WooCommerce: "Aktualna cena wynosi: 160,65 zł" w tekście dla czytników ekranu
+		r.Amount, r.Currency = LabeledPrice(html.UnescapeString(body))
+	}
 	r.Title = strings.TrimSpace(html.UnescapeString(r.Title))
 	if r.Image != "" && base != nil {
 		if u, err := base.Parse(r.Image); err == nil {

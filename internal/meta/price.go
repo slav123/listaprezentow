@@ -50,7 +50,7 @@ func NormalizeCurrency(s string) string {
 var priceRe = regexp.MustCompile(`(?i)(\d{1,3}(?:[ \x{00a0}.]\d{3})+(?:,\d{1,2})?|\d+(?:[,.]\d{1,2})?)[\s\x{00a0}\x{202f}]*(zł|zl|pln|€|eur|\$|usd|£|gbp)`)
 
 // promoWords oznaczają kwoty, które nie są ceną produktu (kupony, raty, kredyt).
-var promoWords = []string{"kupon", "kredyt", "rata", "raty", "rat ", "zniżk", "rabat", "cashback", "dostaw", "wysyłk"}
+var promoWords = append(skipContexts, "kupon", "kredyt", "rata", "raty", "rat ", "zniżk", "rabat", "cashback", "dostaw", "wysyłk")
 
 func promoContext(text string, start, end int) bool {
 	// kontekst ograniczony do tej samej linii
@@ -74,8 +74,26 @@ func promoContext(text string, start, end int) bool {
 	return false
 }
 
-// FindPrice szuka pierwszej ceny w tekście (np. markdown ze scrapera).
+var labeledRe = regexp.MustCompile(`(?i)(?:aktualna cena wynosi|aktualna cena|cena promocyjna|current price is)[\s:]*(\d{1,3}(?:[ \x{00a0}.]\d{3})+(?:,\d{1,2})?|\d+(?:[,.]\d{1,2})?)[\s\x{00a0}\x{202f}]*(zł|zl|pln|€|eur|\$|usd|£|gbp)`)
+
+// LabeledPrice szuka ceny z jednoznaczną etykietą ("Aktualna cena wynosi: 160,65 zł").
+func LabeledPrice(text string) (amount, currency string) {
+	if m := labeledRe.FindStringSubmatch(text); m != nil {
+		if a := NormalizeAmount(m[1]); a != "" {
+			return a, NormalizeCurrency(m[2])
+		}
+	}
+	return "", ""
+}
+
+// skipContexts: kwoty, które na pewno nie są ceną produktu.
+var skipContexts = []string{"pierwotna cena", "najniższa cena", "cena z 30 dni", "za darmo od", "darmowa dostawa", "darmowy odbiór", "od momentu wysyłki", "za pobraniem"}
+
+// FindPrice szuka ceny w tekście (np. markdown ze scrapera); najpierw ceny z etykietą.
 func FindPrice(text string) (amount, currency string) {
+	if a, c := LabeledPrice(text); a != "" {
+		return a, c
+	}
 	for _, idx := range priceRe.FindAllStringSubmatchIndex(text, 60) {
 		if promoContext(text, idx[0], idx[1]) {
 			continue

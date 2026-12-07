@@ -62,3 +62,15 @@ func TestFindPriceNBSPAndPromo(t *testing.T) {
 		t.Fatalf("got %s %s", a, c)
 	}
 }
+
+func TestLabeledPriceWoo(t *testing.T) {
+	h := `<meta property="og:title" content="X"><del><span class="woocommerce-Price-amount amount"><bdi>189,00&nbsp;zł</bdi></span></del><span class="screen-reader-text">Pierwotna cena wynosiła: 189,00&nbsp;zł.</span><ins><bdi>160,65&nbsp;zł</bdi></ins><span class="screen-reader-text">Aktualna cena wynosi: 160,65&nbsp;zł.</span>`
+	r := ParseHTML(h, nil)
+	if r.Amount != "160.65" || r.Currency != "PLN" {
+		t.Fatalf("%+v", r)
+	}
+	a, _ := FindPrice("banner 100 zł kupon\nza darmo od 299 zł\nPierwotna cena wynosiła: 189,00 zł. Aktualna cena wynosi: 160,65 zł")
+	if a != "160.65" {
+		t.Fatal(a)
+	}
+}
