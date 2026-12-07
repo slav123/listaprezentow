@@ -7,7 +7,8 @@ h1,h2,.brand{font-family:Georgia,"Iowan Old Style",serif}
 .brand{font-size:1.4rem;color:var(--ink);text-decoration:none;font-weight:700}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:4px 20px 12px;max-width:1100px;margin:0 auto;position:sticky;top:0;background:linear-gradient(var(--bg) 85%,transparent);z-index:5;scrollbar-width:none}
 .chip{flex:none;padding:8px 16px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--ink);text-decoration:none;min-height:40px;display:inline-flex;align-items:center}
-.chip.active{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.chip.active{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700;box-shadow:0 2px 8px rgba(200,85,61,.35)}
+.chip.active::before{content:"✓";margin-right:6px}
 main{max-width:1100px;margin:0 auto;padding:8px 20px 60px}
 .btn{gap:6px;display:inline-flex;align-items:center;justify-content:center;font:inherit;font-weight:600;min-height:44px;padding:0 18px;border-radius:12px;border:0;background:var(--accent);color:#fff;cursor:pointer}
 .btn:hover{background:var(--accent-d)}

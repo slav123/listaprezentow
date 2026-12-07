@@ -32,6 +32,20 @@
     if (lv && lv.dataset.listId) htmx.ajax("GET", "/lists/" + lv.dataset.listId, { target: "#list-view", swap: "outerHTML" });
   });
 
+  // podświetlenie aktywnej osoby w pasku list (także po przełączeniu przez HTMX)
+  function syncChips() {
+    var lv = document.getElementById("list-view");
+    if (!lv || !lv.dataset.listId) return;
+    document.querySelectorAll(".chips .chip").forEach(function (c) {
+      var on = c.getAttribute("hx-get") === "/lists/" + lv.dataset.listId;
+      c.classList.toggle("active", on);
+      if (on) c.setAttribute("aria-current", "page"); else c.removeAttribute("aria-current");
+    });
+  }
+  document.body.addEventListener("htmx:afterSettle", syncChips);
+  document.body.addEventListener("htmx:historyRestore", syncChips);
+  syncChips();
+
   modal.addEventListener("click", function (e) {
     if (e.target === modal || e.target.hasAttribute("data-close")) closeModal();
   });
