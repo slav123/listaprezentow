@@ -1,0 +1,29 @@
+{{define "pin"}}<form class="modal-form" hx-post="/lists/{{.ListID}}/auth" hx-target="#list-view" hx-swap="outerHTML">
+  <h2>Kod dostępu</h2>
+  <p>Podaj 4-cyfrowy kod listy <strong>{{.Name}}</strong>, aby ją edytować.</p>
+  {{if .Error}}<p class="error" role="alert">{{.Error}}</p>{{end}}
+  <div class="pin" data-pin>
+    <input type="hidden" name="pin">
+    <input class="pin-box" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code" aria-label="Cyfra 1" autofocus>
+    <input class="pin-box" inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="Cyfra 2">
+    <input class="pin-box" inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="Cyfra 3">
+    <input class="pin-box" inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="Cyfra 4">
+  </div>
+  <div class="modal-actions">
+    <button class="btn btn-ghost" type="button" data-close>Anuluj</button>
+    <button class="btn" type="submit">Odblokuj</button>
+  </div>
+</form>{{end}}
+
+{{define "newlist"}}<form class="modal-form" hx-post="/lists" hx-target="#modal-body" hx-swap="innerHTML">
+  <h2>Nowa lista życzeń</h2>
+  {{if .Error}}<p class="error" role="alert">{{.Error}}</p>{{end}}
+  <label>Twoje imię<input name="name" value="{{.Name}}" maxlength="40" placeholder="np. Sławek" required autofocus></label>
+  <label>4-cyfrowy kod do edycji<input name="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="new-password"></label>
+  <label>Powtórz kod<input name="pin2" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="new-password"></label>
+  <p class="muted">Kod chroni tylko edycję Twojej listy – oglądać ją może każdy z rodziny. Zapamiętaj go!</p>
+  <div class="modal-actions">
+    <button class="btn btn-ghost" type="button" data-close>Anuluj</button>
+    <button class="btn" type="submit">Utwórz listę</button>
+  </div>
+</form>{{end}}

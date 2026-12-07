@@ -1,0 +1,49 @@
+{{define "list"}}<section id="list-view" class="list-view">
+  <div class="list-head">
+    <div>
+      <h1>Lista: {{.List.Name}}</h1>
+      <p class="muted">{{len .Items}} {{if eq (len .Items) 1}}pomysł{{else}}pomysłów{{end}} na prezent</p>
+    </div>
+    <div class="actions">
+      <button class="btn btn-ghost" type="button" data-copy-link="/?l={{.List.ID}}">🔗 Kopiuj link</button>
+      {{if .Owner}}
+      <button class="btn btn-ghost" hx-post="/lists/{{.List.ID}}/logout" hx-target="#list-view" hx-swap="outerHTML">Zakończ edycję</button>
+      {{else}}
+      <button class="btn" hx-get="/lists/{{.List.ID}}/pin" hx-target="#modal-body" hx-swap="innerHTML">✏️ Edytuj listę</button>
+      {{end}}
+    </div>
+  </div>
+
+  {{if .Owner}}
+  <form class="add" hx-post="/lists/{{.List.ID}}/preview" hx-target="#preview" hx-swap="innerHTML" hx-indicator="#loading" hx-disabled-elt="find button">
+    <label for="url">Dodaj prezent – wklej link do produktu</label>
+    <div class="add-row">
+      <input id="url" name="url" type="text" inputmode="url" placeholder="https://sklep.pl/produkt" required autocomplete="off">
+      <button class="btn" type="submit">Pobierz dane</button>
+    </div>
+    <div id="loading" class="loading htmx-indicator"><span class="spinner"></span> Pobieram dane produktu… to może potrwać do pół minuty.</div>
+    <div id="preview"></div>
+  </form>
+  {{end}}
+
+  {{if .Items}}
+  <ul class="grid">
+    {{range .Items}}
+    <li class="card">
+      <a class="thumb" href="{{.URL}}" target="_blank" rel="noopener noreferrer nofollow" aria-label="Otwórz: {{.Title}}">
+        {{if .ImageURL}}<img src="{{thumb .ImageURL}}" data-orig="{{.ImageURL}}" alt="{{.Title}}" loading="lazy" referrerpolicy="no-referrer">{{else}}<span class="ph">🎁<small>Brak zdjęcia</small></span>{{end}}
+      </a>
+      <div class="info">
+        <a class="title" href="{{.URL}}" target="_blank" rel="noopener noreferrer nofollow">{{.Title}}</a>
+        <div class="price">{{if .PriceAmount}}{{price .PriceAmount .PriceCurrency}}{{else}}<span class="muted">brak ceny</span>{{end}}</div>
+      </div>
+      {{if $.Owner}}
+      <button class="del" title="Usuń" aria-label="Usuń: {{.Title}}" hx-delete="/lists/{{$.List.ID}}/items/{{.ID}}" hx-confirm="Usunąć „{{.Title}}” z listy?" hx-target="#list-view" hx-swap="outerHTML">✕</button>
+      {{end}}
+    </li>
+    {{end}}
+  </ul>
+  {{else}}
+  <div class="empty small"><div class="empty-icon">🛍️</div><p>Ta lista jest jeszcze pusta.{{if .Owner}} Wklej pierwszy link powyżej!{{end}}</p></div>
+  {{end}}
+</section>{{end}}

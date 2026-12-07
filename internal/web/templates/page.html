@@ -1,0 +1,37 @@
+{{define "page"}}<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lista prezentów{{if .Current}} – {{.Current.List.Name}}{{end}}</title>
+<link rel="stylesheet" href="/static/app.css">
+<script src="/static/htmx.min.js"></script>
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/">🎁 <span>Lista prezentów</span></a>
+  <button class="btn btn-ghost" hx-get="/nowa" hx-target="#modal-body" hx-swap="innerHTML">+ Nowa lista</button>
+</header>
+<nav class="chips" aria-label="Listy rodziny">
+  {{range .Lists}}
+  <a class="chip{{if and $.Current (eq $.Current.List.ID .ID)}} active{{end}}" href="/?l={{.ID}}"
+     hx-get="/lists/{{.ID}}" hx-target="#list-view" hx-swap="outerHTML" hx-push-url="/?l={{.ID}}">{{.Name}}</a>
+  {{else}}
+  <span class="muted">Nikt jeszcze nie dodał swojej listy.</span>
+  {{end}}
+</nav>
+<main>
+  {{if .Current}}{{template "list" .Current}}{{else}}
+  <section id="list-view" class="empty">
+    <div class="empty-icon">🎄</div>
+    <h2>Zacznijmy!</h2>
+    <p>Dodaj swoją listę życzeń, żeby rodzina wiedziała, co Ci sprawi radość.</p>
+    <button class="btn" hx-get="/nowa" hx-target="#modal-body" hx-swap="innerHTML">Utwórz moją listę</button>
+  </section>
+  {{end}}
+</main>
+<dialog id="modal"><div id="modal-body"></div></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>{{end}}

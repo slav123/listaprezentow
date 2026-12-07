@@ -1,0 +1,19 @@
+{{define "preview"}}<div class="preview">
+  {{if .Error}}<p class="error" role="alert">{{.Error}}</p>{{end}}
+  {{if .Source}}
+  <div class="preview-body">
+    {{if .Image}}<img class="preview-img" src="{{.Image}}" alt="" referrerpolicy="no-referrer">{{end}}
+    {{if .Source}}<p class="muted">{{if eq .Source "manual"}}Nie udało się automatycznie pobrać danych – uzupełnij je ręcznie.{{else}}Sprawdź dane i zapisz.{{end}}</p>{{end}}
+    {{range .Notes}}<p class="note">{{.}}</p>{{end}}
+    <input type="hidden" name="source" value="{{.Source}}">
+    <label>Adres strony<input name="url" value="{{.URL}}" required></label>
+    <label>Nazwa prezentu<input name="title" value="{{.Title}}" maxlength="200" required></label>
+    <div class="two">
+      <label>Cena<input name="amount" value="{{.Amount}}" inputmode="decimal" placeholder="np. 129,99"></label>
+      <label>Waluta<input name="currency" value="{{.Currency}}" maxlength="5"></label>
+    </div>
+    <label>Adres zdjęcia (opcjonalnie)<input name="image" value="{{.Image}}"></label>
+    <button class="btn" type="button" hx-post="/lists/{{.ListID}}/items" hx-include="closest .preview" hx-target="#list-view" hx-swap="outerHTML">Zapisz na liście</button>
+  </div>
+  {{end}}
+</div>{{end}}
