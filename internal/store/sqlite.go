@@ -47,6 +47,10 @@ func OpenSQLite(path string) (*SQLite, error) {
 	if _, err := db.Exec(schema); err != nil {
 		return nil, err
 	}
+	// migracja: lokalna kopia zdjęcia
+	if _, err := db.Exec(`ALTER TABLE items ADD COLUMN image_local TEXT NOT NULL DEFAULT ''`); err != nil && !strings.Contains(err.Error(), "duplicate column") {
+		return nil, err
+	}
 	return &SQLite{db}, nil
 }
 
@@ -92,7 +96,7 @@ func (s *SQLite) List(id int64) (*List, error) {
 }
 
 func (s *SQLite) Items(listID int64) ([]Item, error) {
-	rows, err := s.db.Query(`SELECT id,list_id,url,title,price_amount,price_currency,image_url,source,created_at
+	rows, err := s.db.Query(`SELECT id,list_id,url,title,price_amount,price_currency,image_url,image_local,source,created_at
 		FROM items WHERE list_id=? ORDER BY id DESC`, listID)
 	if err != nil {
 		return nil, err
@@ -101,7 +105,7 @@ func (s *SQLite) Items(listID int64) ([]Item, error) {
 	var out []Item
 	for rows.Next() {
 		var i Item
-		if err := rows.Scan(&i.ID, &i.ListID, &i.URL, &i.Title, &i.PriceAmount, &i.PriceCurrency, &i.ImageURL, &i.Source, &i.CreatedAt); err != nil {
+		if err := rows.Scan(&i.ID, &i.ListID, &i.URL, &i.Title, &i.PriceAmount, &i.PriceCurrency, &i.ImageURL, &i.ImageLocal, &i.Source, &i.CreatedAt); err != nil {
 			return nil, err
 		}
 		out = append(out, i)
@@ -110,8 +114,8 @@ func (s *SQLite) Items(listID int64) ([]Item, error) {
 }
 
 func (s *SQLite) AddItem(it *Item) error {
-	res, err := s.db.Exec(`INSERT INTO items(list_id,url,title,price_amount,price_currency,image_url,source,created_at)
-		VALUES(?,?,?,?,?,?,?,?)`, it.ListID, it.URL, it.Title, it.PriceAmount, it.PriceCurrency, it.ImageURL, it.Source, time.Now())
+	res, err := s.db.Exec(`INSERT INTO items(list_id,url,title,price_amount,price_currency,image_url,image_local,source,created_at)
+		VALUES(?,?,?,?,?,?,?,?,?)`, it.ListID, it.URL, it.Title, it.PriceAmount, it.PriceCurrency, it.ImageURL, it.ImageLocal, it.Source, time.Now())
 	if err != nil {
 		return err
 	}
@@ -141,4 +145,26 @@ func (s *SQLite) Backup(dir string, keep int) (string, error) {
 		files = files[1:]
 	}
 	return dst, nil
+}
+
+func (s *SQLite) SetImageLocal(itemID int64, name string) error {
+	_, err := s.db.Exec(`UPDATE items SET image_local=? WHERE id=?`, name, itemID)
+	return err
+}
+
+func (s *SQLite) ItemsMissingLocalImage() ([]Item, error) {
+	rows, err := s.db.Query(`SELECT id,list_id,image_url FROM items WHERE image_url<>'' AND image_local=''`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []Item
+	for rows.Next() {
+		var i Item
+		if err := rows.Scan(&i.ID, &i.ListID, &i.ImageURL); err != nil {
+			return nil, err
+		}
+		out = append(out, i)
+	}
+	return out, rows.Err()
 }

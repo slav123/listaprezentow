@@ -74,3 +74,16 @@ func TestLabeledPriceWoo(t *testing.T) {
 		t.Fatal(a)
 	}
 }
+
+func TestCleanTitle(t *testing.T) {
+	cases := map[string]string{
+		"allegro.pl": "", "Just a moment...": "", "Access Denied": "",
+		"Lampka biurkowa SUPERO Na akumulator, USB-C czarny moc do 4,8 W, 5903814678845 • Cena • Opinie - Allegro": "Lampka biurkowa SUPERO Na akumulator, USB-C czarny moc do 4,8 W, 5903814678845",
+		"Urban Gloves - James Hawk": "Urban Gloves - James Hawk",
+	}
+	for in, want := range cases {
+		if got := CleanTitle(in); got != want {
+			t.Errorf("%q: got %q want %q", in, got, want)
+		}
+	}
+}

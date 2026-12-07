@@ -29,6 +29,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+	go srv.BackfillImages()
 	backupDir := filepath.Join(filepath.Dir(cfg.DBPath), "backups")
 	go func() {
 		for {

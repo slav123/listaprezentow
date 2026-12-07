@@ -31,7 +31,7 @@
     {{range .Items}}
     <li class="card">
       <a class="thumb" href="{{.URL}}" target="_blank" rel="noopener noreferrer nofollow" aria-label="Otwórz: {{.Title}}">
-        {{if .ImageURL}}<img src="{{thumb .ImageURL}}" data-orig="{{.ImageURL}}" alt="{{.Title}}" loading="lazy" referrerpolicy="no-referrer">{{else}}<span class="ph">🎁<small>Brak zdjęcia</small></span>{{end}}
+        {{if .ImageLocal}}<img src="/img/{{.ImageLocal}}" alt="{{.Title}}" loading="lazy">{{else if .ImageURL}}<img src="{{thumb .ImageURL}}" data-orig="{{.ImageURL}}" alt="{{.Title}}" loading="lazy" referrerpolicy="no-referrer">{{else}}<span class="ph">🎁<small>Brak zdjęcia</small></span>{{end}}
       </a>
       <div class="info">
         <a class="title" href="{{.URL}}" target="_blank" rel="noopener noreferrer nofollow">{{.Title}}</a>

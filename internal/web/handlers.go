@@ -1,6 +1,7 @@
 package web
 
 import (
+	"context"
 	"embed"
 	"errors"
 	"fmt"
@@ -9,6 +10,7 @@ import (
 	"log"
 	"net/http"
 	"net/url"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -27,20 +29,22 @@ var tplFS embed.FS
 var staticFS embed.FS
 
 type Server struct {
-	cfg  *config.Config
-	st   store.Store
-	sess *auth.Sessions
-	lim  *auth.Limiter
-	ext  *meta.Extractor
-	tpl  *template.Template
+	cfg    *config.Config
+	st     store.Store
+	sess   *auth.Sessions
+	lim    *auth.Limiter
+	ext    *meta.Extractor
+	tpl    *template.Template
+	imgDir string
 }
 
 func New(cfg *config.Config, st store.Store) (*Server, error) {
 	s := &Server{
 		cfg: cfg, st: st,
-		sess: auth.New(cfg.Secret, cfg.SecureCookie),
-		lim:  auth.NewLimiter(),
-		ext:  &meta.Extractor{FirecrawlKey: cfg.FirecrawlKey, JinaKey: cfg.JinaKey},
+		sess:   auth.New(cfg.Secret, cfg.SecureCookie),
+		lim:    auth.NewLimiter(),
+		ext:    &meta.Extractor{FirecrawlKey: cfg.FirecrawlKey, JinaKey: cfg.JinaKey},
+		imgDir: filepath.Join(filepath.Dir(cfg.DBPath), "img"),
 	}
 	funcs := template.FuncMap{
 		"price": formatPrice,
@@ -58,6 +62,7 @@ func (s *Server) Routes() http.Handler {
 	mux := http.NewServeMux()
 	sub, _ := fs.Sub(staticFS, "static")
 	mux.Handle("GET /static/", http.StripPrefix("/static/", cacheStatic(http.FileServer(http.FS(sub)))))
+	mux.HandleFunc("GET /img/{name}", s.serveImage)
 	mux.HandleFunc("GET /{$}", s.home)
 	mux.HandleFunc("GET /favicon.ico", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusNoContent) })
 	mux.HandleFunc("GET /nowa", s.newListForm)
@@ -390,6 +395,13 @@ func (s *Server) addItem(w http.ResponseWriter, r *http.Request) {
 	if amount == "" {
 		it.PriceCurrency = ""
 	}
+	if it.ImageURL != "" {
+		if name, err := meta.CacheImage(r.Context(), s.imgDir, it.ImageURL); err == nil {
+			it.ImageLocal = name
+		} else {
+			log.Println("cache zdjęcia:", err)
+		}
+	}
 	if err := s.st.AddItem(it); err != nil {
 		s.fail(w, 500, "Błąd serwera")
 		return
@@ -450,4 +462,31 @@ func formatPrice(amount, cur string) string {
 		sym = cur
 	}
 	return fmt.Sprintf("%s,%s %s", b.String(), fp, sym)
+}
+
+func (s *Server) serveImage(w http.ResponseWriter, r *http.Request) {
+	name := r.PathValue("name")
+	if !meta.ImgNameRe.MatchString(name) {
+		http.NotFound(w, r)
+		return
+	}
+	w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+	http.ServeFile(w, r, filepath.Join(s.imgDir, name))
+}
+
+// BackfillImages pobiera lokalne kopie zdjęć dla starych prezentów.
+func (s *Server) BackfillImages() {
+	items, err := s.st.ItemsMissingLocalImage()
+	if err != nil {
+		log.Println("backfill:", err)
+		return
+	}
+	for _, it := range items {
+		name, err := meta.CacheImage(context.Background(), s.imgDir, it.ImageURL)
+		if err != nil {
+			log.Println("backfill zdjęcia", it.ID, err)
+			continue
+		}
+		s.st.SetImageLocal(it.ID, name)
+	}
 }

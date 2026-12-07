@@ -23,6 +23,7 @@ type Item struct {
 	PriceAmount   string
 	PriceCurrency string
 	ImageURL      string
+	ImageLocal    string
 	Source        string
 	CreatedAt     time.Time
 }
@@ -34,5 +35,7 @@ type Store interface {
 	Items(listID int64) ([]Item, error)
 	AddItem(it *Item) error
 	DeleteItem(listID, itemID int64) error
+	SetImageLocal(itemID int64, name string) error
+	ItemsMissingLocalImage() ([]Item, error)
 	Close() error
 }

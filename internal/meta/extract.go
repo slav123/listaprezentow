@@ -18,9 +18,35 @@ type Result struct {
 
 func (r Result) Complete() bool { return r.Title != "" && r.Image != "" && r.Amount != "" }
 
+var junkTitles = []string{"just a moment", "access denied", "attention required", "robot", "captcha", "403", "forbidden", "are you human", "verify you are", "cloudflare"}
+
+// CleanTitle usuwa dopiski sklepów i zwraca "" dla tytułów będących śmieciem (blokady, sama domena).
+func CleanTitle(t string) string {
+	t = strings.TrimSpace(t)
+	if i := strings.Index(t, " • Cena"); i > 0 { // Allegro: "... • Cena • Opinie - Allegro"
+		t = t[:i]
+	}
+	t = strings.TrimSuffix(t, " - Allegro")
+	t = strings.TrimSpace(t)
+	l := strings.ToLower(t)
+	if len(t) < 4 || (!strings.Contains(l, " ") && strings.Contains(l, ".") && !strings.ContainsAny(l, "0123456789")) {
+		return "" // np. "allegro.pl"
+	}
+	for _, j := range junkTitles {
+		if strings.Contains(l, j) && len(t) < 60 {
+			return ""
+		}
+	}
+	return t
+}
+
 // merge uzupełnia puste pola r wartościami z o.
 func (r *Result) merge(o Result, src string) {
 	used := false
+	o.Title = CleanTitle(o.Title)
+	if src == "jina" && o.Title == "" {
+		o = Result{} // Jina trafiła na blokadę/captcha – jej obrazki i ceny też są śmieciami
+	}
 	if r.Title == "" && o.Title != "" {
 		r.Title, used = o.Title, true
 	}
