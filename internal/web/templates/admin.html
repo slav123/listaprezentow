@@ -1,0 +1,32 @@
+{{define "admin"}}<div class="modal-form">
+  <h2>Administrator</h2>
+  {{if not .Enabled}}
+  <p class="muted">Tryb administratora jest wyłączony. Ustaw zmienną <code>ADMIN_CODE</code> na serwerze.</p>
+  <div class="modal-actions"><button class="btn btn-ghost" type="button" data-close>Zamknij</button></div>
+  {{else if .IsAdmin}}
+  <p>Możesz ponownie pobrać dane produktów (tytuł, cena, zdjęcie) ze sklepów, np. z Allegro.</p>
+  <div class="admin-actions">
+    <button class="btn" hx-post="/admin/refresh" hx-vals='{"mode":"missing"}' hx-target="#admin-status" hx-swap="innerHTML" hx-disabled-elt="this">Uzupełnij brakujące (wszystkie listy)</button>
+    <button class="btn btn-ghost" hx-post="/admin/refresh" hx-vals='{"mode":"all"}' hx-target="#admin-status" hx-swap="innerHTML" hx-confirm="Pobrać ponownie dane WSZYSTKICH prezentów? To zużywa limity Jina/Firecrawl." hx-disabled-elt="this">Odśwież wszystkie</button>
+  </div>
+  <p class="muted small">„Brakujące” = bez ceny, zdjęcia albo z błędnym tytułem. Ręcznie poprawione tytuły nie są nadpisywane. Pojedynczy prezent odświeżysz przyciskiem ↻ na jego karcie.</p>
+  <div id="admin-status">{{template "adminstatus" .Job}}</div>
+  <div class="modal-actions">
+    <button class="btn btn-ghost" hx-post="/admin/logout" hx-target="#modal-body" hx-swap="innerHTML">Wyloguj admina</button>
+    <button class="btn" type="button" data-close>Zamknij</button>
+  </div>
+  {{else}}
+  <p>Podaj kod administratora.</p>
+  {{if .Error}}<p class="error" role="alert">{{.Error}}</p>{{end}}
+  <form hx-post="/admin/login" hx-target="#modal-body" hx-swap="innerHTML">
+    <input name="code" type="password" autocomplete="off" placeholder="Kod administratora" required autofocus>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" type="button" data-close>Anuluj</button>
+      <button class="btn" type="submit">Zaloguj</button>
+    </div>
+  </form>
+  {{end}}
+</div>{{end}}
+
+{{define "adminstatus"}}{{if .Running}}<div class="loading" style="display:flex" hx-get="/admin/status" hx-trigger="every 2s" hx-target="this" hx-swap="innerHTML"><span class="spinner"></span> Odświeżam dane… {{.Done}} z {{.Total}}</div>
+{{else if .HasRun}}<p class="note ok">Gotowe: sprawdzono {{.Total}}, zaktualizowano {{.Updated}}{{if .Failed}}, błędy: {{.Failed}}{{end}}.</p>{{end}}{{end}}

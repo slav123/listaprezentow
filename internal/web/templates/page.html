@@ -11,7 +11,7 @@
 <body>
 <header class="top">
   <a class="brand" href="/">🎁 <span>Lista prezentów</span></a>
-  <button class="btn btn-ghost" hx-get="/nowa" hx-target="#modal-body" hx-swap="innerHTML">+ Nowa lista</button>
+  <div class="top-actions"><button class="btn btn-ghost" hx-get="/admin" hx-target="#modal-body" hx-swap="innerHTML" title="Administrator" aria-label="Administrator">🔑</button><button class="btn btn-ghost" hx-get="/nowa" hx-target="#modal-body" hx-swap="innerHTML">+ Nowa lista</button></div>
 </header>
 <nav class="chips" aria-label="Listy rodziny">
   {{range .Lists}}

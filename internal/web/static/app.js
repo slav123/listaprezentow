@@ -26,6 +26,12 @@
   document.body.addEventListener("htmx:responseError", function () { toast("Coś poszło nie tak. Spróbuj ponownie."); });
   document.body.addEventListener("htmx:sendError", function () { toast("Brak połączenia z serwerem."); });
 
+  // po zmianie trybu admina / zakończeniu odświeżania – przeładuj widok aktualnej listy
+  document.body.addEventListener("odswiezListe", function () {
+    var lv = document.getElementById("list-view");
+    if (lv && lv.dataset.listId) htmx.ajax("GET", "/lists/" + lv.dataset.listId, { target: "#list-view", swap: "outerHTML" });
+  });
+
   modal.addEventListener("click", function (e) {
     if (e.target === modal || e.target.hasAttribute("data-close")) closeModal();
   });

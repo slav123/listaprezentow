@@ -168,3 +168,37 @@ func (s *SQLite) ItemsMissingLocalImage() ([]Item, error) {
 	}
 	return out, rows.Err()
 }
+
+func (s *SQLite) Item(id int64) (*Item, error) {
+	var i Item
+	err := s.db.QueryRow(`SELECT id,list_id,url,title,price_amount,price_currency,image_url,image_local,source,created_at
+		FROM items WHERE id=?`, id).
+		Scan(&i.ID, &i.ListID, &i.URL, &i.Title, &i.PriceAmount, &i.PriceCurrency, &i.ImageURL, &i.ImageLocal, &i.Source, &i.CreatedAt)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, ErrNotFound
+	}
+	return &i, err
+}
+
+func (s *SQLite) AllItems() ([]Item, error) {
+	rows, err := s.db.Query(`SELECT id,list_id,url,title,price_amount,price_currency,image_url,image_local,source,created_at FROM items ORDER BY id`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []Item
+	for rows.Next() {
+		var i Item
+		if err := rows.Scan(&i.ID, &i.ListID, &i.URL, &i.Title, &i.PriceAmount, &i.PriceCurrency, &i.ImageURL, &i.ImageLocal, &i.Source, &i.CreatedAt); err != nil {
+			return nil, err
+		}
+		out = append(out, i)
+	}
+	return out, rows.Err()
+}
+
+func (s *SQLite) UpdateItemData(it *Item) error {
+	_, err := s.db.Exec(`UPDATE items SET title=?,price_amount=?,price_currency=?,image_url=?,image_local=?,source=? WHERE id=?`,
+		it.Title, it.PriceAmount, it.PriceCurrency, it.ImageURL, it.ImageLocal, it.Source, it.ID)
+	return err
+}

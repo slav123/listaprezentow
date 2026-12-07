@@ -35,6 +35,9 @@ type Store interface {
 	Items(listID int64) ([]Item, error)
 	AddItem(it *Item) error
 	DeleteItem(listID, itemID int64) error
+	Item(id int64) (*Item, error)
+	AllItems() ([]Item, error)
+	UpdateItemData(it *Item) error
 	SetImageLocal(itemID int64, name string) error
 	ItemsMissingLocalImage() ([]Item, error)
 	Close() error

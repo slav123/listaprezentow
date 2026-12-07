@@ -1,4 +1,4 @@
-{{define "list"}}<section id="list-view" class="list-view">
+{{define "list"}}<section id="list-view" class="list-view" data-list-id="{{.List.ID}}">
   <div class="list-head">
     <div>
       <h1>Lista: {{.List.Name}}</h1>
@@ -37,6 +37,9 @@
         <a class="title" href="{{.URL}}" target="_blank" rel="noopener noreferrer nofollow">{{.Title}}</a>
         <div class="price">{{if .PriceAmount}}{{price .PriceAmount .PriceCurrency}}{{else}}<span class="muted">brak ceny</span>{{end}}</div>
       </div>
+      {{if $.Admin}}
+      <button class="refresh" title="Odśwież dane z internetu" aria-label="Odśwież: {{.Title}}" hx-post="/admin/items/{{.ID}}/refresh" hx-target="#list-view" hx-swap="outerHTML" hx-disabled-elt="this">↻</button>
+      {{end}}
       {{if $.Owner}}
       <button class="del" title="Usuń" aria-label="Usuń: {{.Title}}" hx-delete="/lists/{{$.List.ID}}/items/{{.ID}}" hx-confirm="Usunąć „{{.Title}}” z listy?" hx-target="#list-view" hx-swap="outerHTML">✕</button>
       {{end}}

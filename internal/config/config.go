@@ -13,6 +13,7 @@ type Config struct {
 	DBPath        string
 	Secret        []byte
 	SecureCookie  bool
+	AdminCode     string // pusty = tryb admina wyłączony
 	FirecrawlKey  string
 	JinaKey       string
 	ResizeURLBase string // np. https://app.resize.xyz/crop ; puste = bez resize
@@ -53,6 +54,7 @@ func Load() (*Config, error) {
 		Addr:          env("ADDR", ":8080"),
 		DBPath:        env("DB_PATH", "data/prezenty.db"),
 		SecureCookie:  env("SECURE_COOKIE", "") == "1",
+		AdminCode:     env("ADMIN_CODE", ""),
 		FirecrawlKey:  env("FIRECRAWL_API_KEY", ""),
 		JinaKey:       env("JINA_API_KEY", ""),
 		ResizeURLBase: env("RESIZE_URL_BASE", "https://app.resize.xyz/crop"),

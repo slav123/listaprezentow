@@ -36,6 +36,7 @@ type Server struct {
 	ext    *meta.Extractor
 	tpl    *template.Template
 	imgDir string
+	job    refreshJob
 }
 
 func New(cfg *config.Config, st store.Store) (*Server, error) {
@@ -63,6 +64,12 @@ func (s *Server) Routes() http.Handler {
 	sub, _ := fs.Sub(staticFS, "static")
 	mux.Handle("GET /static/", http.StripPrefix("/static/", cacheStatic(http.FileServer(http.FS(sub)))))
 	mux.HandleFunc("GET /img/{name}", s.serveImage)
+	mux.HandleFunc("GET /admin", s.adminPanel)
+	mux.HandleFunc("POST /admin/login", s.adminLogin)
+	mux.HandleFunc("POST /admin/logout", s.adminLogout)
+	mux.HandleFunc("POST /admin/refresh", s.adminRefresh)
+	mux.HandleFunc("GET /admin/status", s.adminStatus)
+	mux.HandleFunc("POST /admin/items/{iid}/refresh", s.adminRefreshItem)
 	mux.HandleFunc("GET /{$}", s.home)
 	mux.HandleFunc("GET /favicon.ico", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusNoContent) })
 	mux.HandleFunc("GET /nowa", s.newListForm)
@@ -99,6 +106,7 @@ type ListView struct {
 	List  *store.List
 	Items []store.Item
 	Owner bool
+	Admin bool
 }
 
 type PageData struct {
@@ -132,7 +140,7 @@ func (s *Server) listView(r *http.Request, id int64) (*ListView, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &ListView{List: l, Items: items, Owner: s.sess.Authorized(r, id)}, nil
+	return &ListView{List: l, Items: items, Owner: s.sess.Authorized(r, id), Admin: s.isAdmin(r)}, nil
 }
 
 func pathID(r *http.Request, key string) (int64, bool) {
