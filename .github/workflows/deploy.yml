@@ -51,4 +51,4 @@ jobs:
         run: |
           curl -fsS -X POST "$TRUENAS_URL/api/v2.0/app/pull_images" \
             -H "Authorization: Bearer $TRUENAS_API_KEY" -H "Content-Type: application/json" \
-            -d '["lista-prezentow", {"redeploy": true}]'
+            -d '{"app_name":"lista-prezentow","options":{"redeploy":true}}'
